@@ -9,6 +9,7 @@ import {
   nextMatches,
   recordMatchResult,
   standings,
+  tournamentWinner,
 } from './scoring'
 import { buildRoundRobinMatches } from './schedule'
 import { buildBracket } from './bracket'
@@ -305,6 +306,35 @@ describe('knockout completion + champion', () => {
     applyResult(t, final.id, final.a === 'a' ? 'a' : 'b', 4)
     expect(isComplete(t)).toBe(true)
     expect(champion(t)).toBe('a')
+  })
+})
+
+describe('tournamentWinner', () => {
+  test('round-robin: the leader of the standings once the tournament is completed', () => {
+    const t = rrTournament(['a', 'b', 'c'])
+    for (const m of t.matches) {
+      // b wins both of its matches; a beats c.
+      const winner = m.a === 'b' || m.b === 'b' ? 'b' : 'a'
+      applyResult(t, m.id, m.a === winner ? 'a' : 'b', 5)
+    }
+    expect(t.status).toBe('completed')
+    expect(tournamentWinner(t)).toBe('b')
+  })
+
+  test('null while the tournament is still running, even with a clear leader', () => {
+    const t = rrTournament(['a', 'b', 'c'])
+    applyResult(t, t.matches[0].id, 'a', 5)
+    expect(standings(t)[0].wins).toBe(1)
+    expect(tournamentWinner(t)).toBeNull()
+  })
+
+  test('knockout: the champion', () => {
+    const t = knockoutTournament(['a', 'b'])
+    expect(tournamentWinner(t)).toBeNull()
+    const final = t.matches[0]
+    applyResult(t, final.id, final.a === 'b' ? 'a' : 'b', 3)
+    expect(t.status).toBe('completed')
+    expect(tournamentWinner(t)).toBe('b')
   })
 })
 

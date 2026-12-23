@@ -3,8 +3,9 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { useTournamentsStore } from '@/stores/tournaments'
-import { champion } from '@/lib/scoring'
+import { tournamentWinner } from '@/lib/scoring'
 import { modeLabel } from '@/lib/mode'
+import { wrappedYears } from '@/lib/wrapped/season'
 import FactCard from '@/components/FactCard.vue'
 
 const router = useRouter()
@@ -19,11 +20,11 @@ function nameOf(id: string | null): string {
 
 function tournamentWinnerName(id: string): string | null {
   const t = store.tournament(id)
-  if (!t) return null
-  if (t.status !== 'completed') return null
-  if (t.mode === 'knockout') return nameOf(champion(t))
-  const standings = store.standingsFor(t.id)
-  return standings[0] ? nameOf(standings[0].playerId) : null
+  if (!t || t.status !== 'completed') return null
+  const winnerId = tournamentWinner(t)
+  // A completed knockout always shows a name, a round-robin only with a roster.
+  if (t.mode === 'knockout') return nameOf(winnerId)
+  return winnerId ? nameOf(winnerId) : null
 }
 
 function dateLabel(ts: number): string {
@@ -33,6 +34,9 @@ function dateLabel(ts: number): string {
     year: 'numeric',
   })
 }
+
+/** Years whose Wrapped story is open, newest first. */
+const storyYears = computed(() => wrappedYears(store.tournaments))
 
 const totalMatches = computed(() =>
   store.tournaments.reduce(
@@ -72,6 +76,20 @@ const totalMatches = computed(() =>
         <div class="text-xs uppercase tracking-wide opacity-60">Players</div>
       </div>
     </div>
+
+    <section v-if="storyYears.length" class="flex flex-col gap-2">
+      <h2 class="text-lg font-semibold">Year in review</h2>
+      <div class="flex flex-wrap gap-2">
+        <Button
+          v-for="year in storyYears"
+          :key="year"
+          :label="`Wrapped ${year}`"
+          icon="pi pi-sparkles"
+          outlined
+          @click="router.push({ name: 'wrapped', params: { year: String(year) } })"
+        />
+      </div>
+    </section>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-lg font-semibold">All tournaments</h2>

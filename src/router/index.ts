@@ -38,6 +38,13 @@ const routes: RouteRecordRaw[] = [
     name: 'join',
     component: () => import('@/views/JoinView.vue'),
   },
+  {
+    // Year-in-review story: the room's story, or one player's with `playerId`.
+    path: '/wrapped/:year(\\d{4})?/:playerId?',
+    name: 'wrapped',
+    component: () => import('@/views/WrappedView.vue'),
+    props: true,
+  },
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 

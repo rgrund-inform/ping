@@ -150,6 +150,23 @@ describe('playerHeadToHead', () => {
     expect(vsY.avgFor).toBeNull()
     expect(vsY.avgAgainst).toBeNull()
   })
+
+  test('since / until keep only the matches in [since, until)', () => {
+    const t = tournament({
+      id: 'window',
+      players: ['x', 'y'],
+      matches: [
+        { a: 'x', b: 'y', winner: 'y', loserScore: 4, at: 100 },
+        { a: 'x', b: 'y', winner: 'x', loserScore: 4, at: 200 },
+        { a: 'x', b: 'y', winner: 'x', loserScore: 4, at: 300 },
+        { a: 'x', b: 'y', winner: 'y', loserScore: 4, at: 400 },
+      ],
+    })
+    const vsY = playerHeadToHead('x', players, [t], 200, 400)[0]
+    // 200 is included, 400 is not.
+    expect(vsY.matches).toBe(2)
+    expect(vsY.wins).toBe(2)
+  })
 })
 
 describe('recentResults', () => {

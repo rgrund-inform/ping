@@ -10,6 +10,7 @@ import type { Player, PlayerId, Tournament } from '@/types'
 import NewTournamentDialog from '@/components/NewTournamentDialog.vue'
 import ImportTournamentDialog from '@/components/ImportTournamentDialog.vue'
 import FactCard from '@/components/FactCard.vue'
+import WrappedBanner from '@/components/wrapped/WrappedBanner.vue'
 
 const store = useTournamentsStore()
 const router = useRouter()
@@ -93,6 +94,8 @@ function onImported(id: string) {
       class="hidden"
       @change="onFile"
     />
+
+    <WrappedBanner />
 
     <FactCard />
 

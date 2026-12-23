@@ -1,0 +1,236 @@
+/*
+ * Ping Wrapped: themes and shared primitives of the story.
+ *
+ * The story has its own look and ignores the app's light/dark theme. A theme
+ * is a set of custom properties on any element with `data-wrapped-theme`; the
+ * slide layouts only ever use those properties.
+ *
+ * Contrast: the colours are picked so that `--w-fg` keeps at least 3.7:1 on
+ * every gradient stop, also under the core of a blob, and `--w-accent` at
+ * least 3:1 where it is used for large type. Re-check when changing them.
+ *
+ * Sizes use container query units (cqw/cqh), so type scales with the slide
+ * (a phone screen or the desktop card) and not with the browser window.
+ */
+
+[data-wrapped-theme] {
+  --w-fg: #ffffff;
+  --w-fg-soft: color-mix(in srgb, var(--w-fg) 90%, transparent);
+  --w-fg-faint: color-mix(in srgb, var(--w-fg) 30%, transparent);
+  /* Translucent fills for tiles, tracks and buttons. */
+  --w-surface: color-mix(in srgb, var(--w-fg) 13%, transparent);
+  --w-surface-strong: color-mix(in srgb, var(--w-fg) 22%, transparent);
+  /* Backing of the share card. */
+  --w-panel: rgb(0 0 0 / 0.26);
+}
+
+[data-wrapped-theme='teal'] {
+  --w-bg: linear-gradient(155deg, #0090a7 0%, #007f94 22%, #004f5e 70%, #06343f 100%);
+  --w-accent: #ffd23f;
+  --w-on-accent: #082a31;
+  --w-blob-a: #0b8f93;
+  --w-blob-b: #0b4f8a;
+}
+
+[data-wrapped-theme='sunset'] {
+  --w-bg: linear-gradient(155deg, #d6450c 0%, #cf2a50 50%, #a11c74 100%);
+  --w-accent: #ffe45c;
+  --w-on-accent: #4a1408;
+  --w-blob-a: #dc5510;
+  --w-blob-b: #b8177f;
+}
+
+[data-wrapped-theme='violet'] {
+  --w-bg: linear-gradient(155deg, #4f46e5 0%, #6d28d9 50%, #86198f 100%);
+  --w-accent: #6ff3e0;
+  --w-on-accent: #1a1147;
+  --w-blob-a: #7c5cf6;
+  --w-blob-b: #d43c93;
+}
+
+/* The one light theme: dark text on green. */
+[data-wrapped-theme='lime'] {
+  --w-bg: linear-gradient(155deg, #34d17a 0%, #86e04a 55%, #d2ec45 100%);
+  --w-fg: #06281a;
+  --w-accent: #4c1d95;
+  --w-on-accent: #f3ffd6;
+  --w-blob-a: #eaff6b;
+  --w-blob-b: #19c9a3;
+  --w-panel: rgb(255 255 255 / 0.42);
+}
+
+[data-wrapped-theme='berry'] {
+  --w-bg: linear-gradient(155deg, #c81d8e 0%, #b3154f 50%, #7a1020 100%);
+  --w-accent: #ffc94d;
+  --w-on-accent: #3d0a1c;
+  --w-blob-a: #e0338f;
+  --w-blob-b: #d9482b;
+}
+
+[data-wrapped-theme='night'] {
+  --w-bg:
+    radial-gradient(120% 80% at 10% 0%, #123842 0%, transparent 60%),
+    radial-gradient(110% 70% at 100% 100%, #2c1c5c 0%, transparent 62%), #07090f;
+  --w-accent: #2dd4bf;
+  --w-on-accent: #041a17;
+  --w-blob-a: #0090a7;
+  --w-blob-b: #7c3aed;
+  --w-panel: rgb(255 255 255 / 0.07);
+}
+
+/* ---- slide frame ---- */
+
+.w-slide {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  container-type: size;
+  background: var(--w-bg);
+  color: var(--w-fg);
+  line-height: 1.2;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* One slide layout: a centred column that may shrink but never grows past the slide. */
+.w-layout {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(0.75rem, 2.6cqh, 1.4rem);
+}
+
+/* ---- type ---- */
+
+.w-kicker {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.w-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 7cqw, 2rem);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+/* The oversized line of a slide; its font-size comes from `fitFontSize`. */
+.w-display {
+  margin: 0;
+  font-weight: 900;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.w-text {
+  margin: 0;
+  font-size: clamp(1rem, 4.6cqw, 1.25rem);
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--w-fg-soft);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.w-note {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--w-fg-soft);
+  overflow-wrap: anywhere;
+}
+
+/* ---- pieces ---- */
+
+/* A list that scrolls inside the slide. `data-story-scroll` tells the player not to navigate on taps in it. */
+.w-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: var(--w-fg-faint) transparent;
+}
+
+.w-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  /* Narrower on small phones, so two buttons with short labels share a row. */
+  padding: 0.6rem clamp(0.6rem, 3cqw, 1rem);
+  border: 0;
+  border-radius: 999px;
+  background: var(--w-surface-strong);
+  color: var(--w-fg);
+  font-size: clamp(0.85rem, 4.2cqw, 0.95rem);
+  font-weight: 700;
+  line-height: 1.1;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+.w-btn:hover {
+  background: color-mix(in srgb, var(--w-fg) 30%, transparent);
+}
+.w-btn:active {
+  transform: scale(0.97);
+}
+.w-btn--primary,
+.w-btn--primary:hover {
+  background: var(--w-accent);
+  color: var(--w-on-accent);
+}
+.w-slide :focus-visible {
+  outline: 2px solid var(--w-fg);
+  outline-offset: 2px;
+}
+
+/* ---- entrance ---- */
+
+/* Fade + rise. `--i` is the element's step in the stagger. */
+.w-rise {
+  animation: w-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+@keyframes w-rise {
+  from {
+    opacity: 0;
+    transform: translateY(1.1rem);
+  }
+}
+
+@keyframes w-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes w-grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .w-slide *,
+  .w-slide *::before,
+  .w-slide *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

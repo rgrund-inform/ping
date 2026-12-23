@@ -232,3 +232,13 @@ export function champion(t: Tournament): PlayerId | null {
   if (!finalMatch || finalMatch.winnerSide === null) return null
   return finalMatch.winnerSide === 'a' ? finalMatch.a : finalMatch.b
 }
+
+/**
+ * Winner of a completed tournament: the champion of a knockout, otherwise the
+ * leader of the standings. null while the tournament is not completed.
+ */
+export function tournamentWinner(t: Tournament): PlayerId | null {
+  if (t.status !== 'completed') return null
+  if (t.mode === 'knockout') return champion(t)
+  return standings(t)[0]?.playerId ?? null
+}

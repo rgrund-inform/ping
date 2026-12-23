@@ -11,7 +11,7 @@ import Tag from 'primevue/tag'
 import { useConfirm } from 'primevue/useconfirm'
 import { useToast } from 'primevue/usetoast'
 import { useTournamentsStore } from '@/stores/tournaments'
-import { canEditMatch, champion } from '@/lib/scoring'
+import { canEditMatch, tournamentWinner } from '@/lib/scoring'
 import { isWinOnly, modeLabel } from '@/lib/mode'
 import type { Match } from '@/types'
 import MatchCard from '@/components/MatchCard.vue'
@@ -50,13 +50,7 @@ const allMatches = computed(() =>
     : [],
 )
 
-const winnerId = computed(() => {
-  const t = tournament.value
-  if (!t || t.status !== 'completed') return null
-  if (t.mode === 'knockout') return champion(t)
-  const standings = store.standingsFor(t.id)
-  return standings[0]?.playerId ?? null
-})
+const winnerId = computed(() => (tournament.value ? tournamentWinner(tournament.value) : null))
 
 const winnerName = computed(() =>
   winnerId.value ? store.players[winnerId.value]?.name ?? '?' : null,

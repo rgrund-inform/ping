@@ -156,19 +156,20 @@ export function globalPlayerStats(
   })
 }
 
-/** `since` limits the matches to those played at or after that timestamp. */
+/** `since` / `until` limit the matches to those played in [since, until). */
 export function playerHeadToHead(
   pid: PlayerId,
   players: Record<PlayerId, Player>,
   tournaments: Tournament[],
   since = 0,
+  until = Infinity,
 ): HeadToHead[] {
   const map = new Map<PlayerId, HeadToHead>()
   // Running totals of the normalised scores, averaged once at the end.
   const sums = new Map<PlayerId, { for: number; against: number }>()
   for (const m of realMatches(tournaments)) {
     if (m.a !== pid && m.b !== pid) continue
-    if (m.playedAt < since) continue
+    if (m.playedAt < since || m.playedAt >= until) continue
     const opponent = m.a === pid ? m.b : m.a
     const winnerId = m.winnerSide === 'a' ? m.a : m.b
     const isWin = winnerId === pid

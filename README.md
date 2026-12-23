@@ -4,6 +4,8 @@
 
 A small offline-first PWA for organizing table-tennis tournaments. Round-robin and single-elimination knockout, fast tap-the-loser score entry, mid-tournament roster edits (round-robin), persistent local history, suggested players from previous runs, and a "random facts" engine that mines your match history.
 
+In December, **Ping Wrapped** turns the year into a tap-through story: the room's numbers, awards and rivalries first, then pick your name for your personal story (record, rival, streaks, your "table personality"). It stays available under History.
+
 All data lives in `localStorage` on the device. Optionally, devices can share tournaments through a small sync service on Cloudflare (see [Sync across devices](#sync-across-devices-optional)); without it there is no server at all.
 
 ## Stack

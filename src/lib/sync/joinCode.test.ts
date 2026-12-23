@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildJoinCode, buildJoinUrl, parseJoinInput, validJoin } from './joinCode'
+import { buildJoinCode, buildJoinUrl, parseJoinInput, parseJoinNext, validJoin } from './joinCode'
 
 const ID = 'abcdefghijklmnopqrstuvwxyz'.slice(0, 20) + '234567'
 const TOKEN = 'A'.repeat(20) + 'b_-9'.repeat(5) + 'xyz'
@@ -14,6 +14,16 @@ describe('joinCode', () => {
 
   test('buildJoinUrl puts the credentials in the hash query', () => {
     expect(buildJoinUrl(ID, TOKEN, BASE)).toBe(`${BASE}#/join?s=${ID}&k=${TOKEN}`)
+  })
+
+  test('a link with a next target still parses and carries only known targets', () => {
+    const url = buildJoinUrl(ID, TOKEN, BASE, 'wrapped')
+    expect(url).toBe(`${BASE}#/join?s=${ID}&k=${TOKEN}&next=wrapped`)
+    expect(parseJoinInput(url)).toEqual({ spaceId: ID, token: TOKEN })
+    expect(parseJoinNext('wrapped')).toBe('wrapped')
+    expect(parseJoinNext('https://evil.example')).toBeNull()
+    expect(parseJoinNext(undefined)).toBeNull()
+    expect(parseJoinNext(['wrapped'])).toBeNull()
   })
 
   test('buildJoinCode joins id and token with a dot', () => {

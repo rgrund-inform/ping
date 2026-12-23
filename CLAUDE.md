@@ -13,6 +13,8 @@ A match score is a single set. The winning player reaches `tournament.maxScore` 
 
 A "fact engine" surfaces hype lines from local match history: head-to-head dominance, hot streaks today, most-played rivalry, closest rivalry, newcomer first-win, today's record. Facts are weighted; `factsAboutPlayers(facts, ids)` filters them so the **Next-match** screen prefers facts about the players in the upcoming match (falls back to general facts when nothing player-specific qualifies).
 
+**Ping Wrapped** is a year-in-review story (`#/wrapped`): a room section with the year's numbers, awards and rivalries, then a name grid, then one player's personal story. See "Wrapped (year in review)".
+
 ## Stack
 
 | Concern        | Choice                                                                                  |
@@ -66,17 +68,27 @@ A "fact engine" surfaces hype lines from local match history: head-to-head domin
     │   ├── scoring.ts             # apply result, standings, isComplete, champion
     │   ├── facts.ts               # generators + factsAboutPlayers + pickFact
     │   ├── stats.ts               # global player stats, head-to-head, recent results
-    │   └── suggestions.ts         # rank past players for the new-tournament wizard
+    │   ├── suggestions.ts         # rank past players for the new-tournament wizard
+    │   └── wrapped/               # year in review: stats → slides, see "Wrapped"
+    │       ├── types.ts           # RoomWrapped, PlayerWrapped, Slide union, thresholds
+    │       ├── matches.ts         # year filter + match-duration estimate
+    │       ├── room.ts, player.ts # the numbers; persona.ts assigns personas
+    │       ├── slides.ts          # stats → Slide[]; ALL story copy lives here
+    │       └── season.ts          # which year is offered when (banner, History)
+    ├── composables/               # useCountUp, useWrappedShare
     ├── views/
     │   ├── HomeView.vue           # tournaments list + new-tournament dialog
     │   ├── TournamentView.vue     # tabs: Next / All / Standings|Bracket / Roster
     │   ├── HistoryView.vue
     │   ├── PlayersView.vue        # sortable global stats
     │   ├── PlayerView.vue         # single-player detail + H2H + recent
-    │   └── JoinView.vue           # #/join?s=<spaceId>&k=<token> → join sync space
+    │   ├── JoinView.vue           # #/join?s=<spaceId>&k=<token>[&next=wrapped] → join sync space
+    │   └── WrappedView.vue        # #/wrapped/:year?/:playerId? → story
     └── components/                # NewTournamentDialog, PlayerPicker, MatchCard,
                                    # ScoreEntryDialog, RoundRobinTable, BracketView,
                                    # RosterPanel, FactCard, SyncDialog
+                                   # wrapped/: StoryPlayer, WrappedSlide (+ slides/),
+                                   #           WrappedBanner, demoSlides.ts
 ```
 
 ## Data model & persistence
@@ -156,6 +168,31 @@ cp .env.example .env.local   # VITE_SYNC_URL=http://localhost:8787
 bun run dev:worker           # wrangler dev on :8787 (local DO + SQLite)
 bun run dev                  # second terminal; restart after editing .env.local
 ```
+
+## Wrapped (year in review)
+
+A full-screen, tap-through story computed on the device from the local store — no backend, nothing persisted, no room-specific code. Route `#/wrapped/:year?/:playerId?`: without `playerId` the room's story, which ends in a name grid (most active first); with one, that player's story. `?pick=1` opens the room story at the name grid.
+
+**Layers** (all pure and unit-tested, `src/lib/wrapped/`):
+
+1. `matches.ts` — `wrappedMatches(input)`: played, non-bye matches of one calendar year (local time, by `playedAt`), each with an estimated duration (gap to the previous result in the same tournament; gaps outside 20 s–10 min get the median).
+2. `room.ts` / `player.ts` — `roomWrapped(input)` / `playerWrapped(input, playerId)` return plain numbers (`RoomWrapped`, `PlayerWrapped`). `persona.ts` gives every regular one persona: the stat where they rank best, assigned so personas are spread across players.
+3. `slides.ts` — `roomSlides(room)` / `playerSlides(player)` turn the numbers into `Slide[]`. **All copy lives here**; a slide without enough data is left out (a guest gets a five-slide story).
+
+The components under `src/components/wrapped/` only render `Slide`s (`StoryPlayer` = shell and navigation, `WrappedSlide` = one layout per `kind`); they know nothing about statistics. `demoSlides.ts` has one example per kind for visual work.
+
+**Rules worth keeping:**
+
+- Thresholds are constants in `types.ts` (`MIN_MATCHES_RATE = 20` for rate-based awards and for being a "regular", `MIN_PAIR_MATCHES = 5` for head-to-head records, `TITLE_MIN_PLAYERS = 3`, …). Change them there, not inline.
+- A "decider" is a scored match the loser lost by one point; win-only (quick) matches count for W-L and streaks but never for points, deciders or shutouts.
+- Titles use `tournamentWinner()` from `scoring.ts` and only count tournaments with 3+ players.
+- A podium is a top-three finish that is also in the top half of the field (third of four does not count).
+- An upset is a win against someone whose season win rate is at least 20 points higher (both with 20+ matches).
+- Tone: the room section only celebrates. Lopsided records (worst head-to-head, lost deciders) appear only in the affected player's own story.
+- Season (`season.ts`): a year's story opens on 1 December and needs 20 matches. `#/wrapped` without a year shows the current year in December and the previous year otherwise. Home shows `WrappedBanner` in December and January; History lists a button per open year.
+- Sharing (`useWrappedShare`): in a sync space the link is the join link plus `next=wrapped`, so the recipient joins the space and lands in the story — same access as the join link. `parseJoinNext` whitelists the target; never route to an arbitrary `next`.
+
+**Adding a slide:** compute the number in `room.ts`/`player.ts` (extend the type, add a test), then add the slide in `slides.ts` with a skip condition and extend the slide-order test. A new layout means a new `kind` in the `Slide` union plus a component in `components/wrapped/slides/`.
 
 ## Adding a new fact generator
 

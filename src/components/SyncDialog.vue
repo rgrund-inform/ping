@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import InputText from 'primevue/inputtext'
 import Divider from 'primevue/divider'
 import { useToast } from 'primevue/usetoast'
+import { useShareSheet } from '@/composables/useShareSheet'
 import { useConfirm } from 'primevue/useconfirm'
 import qrcode from 'qrcode-generator'
 import { syncedAgo, useSyncStore } from '@/stores/sync'
@@ -23,7 +24,7 @@ const confirm = useConfirm()
 
 const creating = ref(false)
 const joinInput = ref('')
-const canShare = typeof navigator !== 'undefined' && !!navigator.share
+const { canShare, share } = useShareSheet()
 
 // Re-render "2 min ago" while the dialog is open.
 const now = ref(Date.now())
@@ -131,13 +132,7 @@ async function copyLink() {
   }
 }
 
-async function shareLink() {
-  try {
-    await navigator.share({ title: 'Join my Ping sync space', url: joinUrl.value })
-  } catch {
-    // AbortError when the user dismisses the share sheet — nothing to report.
-  }
-}
+const shareLink = () => share({ title: 'Join my Ping sync space', url: joinUrl.value })
 
 function leave() {
   confirm.require({

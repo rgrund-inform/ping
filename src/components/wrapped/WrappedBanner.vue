@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useTournamentsStore } from '@/stores/tournaments'
 import { bannerYear } from '@/lib/wrapped/season'
 import { roomWrapped } from '@/lib/wrapped/room'
 import { roomShareText } from '@/lib/wrapped/slides'
-import { useWrappedShare } from '@/composables/useWrappedShare'
+import { useWrappedLink } from '@/composables/useWrappedLink'
+import WrappedShareDialog from './WrappedShareDialog.vue'
 
 /** Seasonal teaser on Home (December and January) that opens the story. */
 const router = useRouter()
 const store = useTournamentsStore()
 const year = computed(() => bannerYear(store.tournaments))
-const { share, hasLink } = useWrappedShare(year)
+const { link } = useWrappedLink(year)
 
 function open(skipToNames: boolean) {
   if (year.value === null) return
@@ -22,16 +23,18 @@ function open(skipToNames: boolean) {
   })
 }
 
-/** Invites the others: a short teaser plus (in a sync space) a read-only link to the story. */
-function invite() {
-  if (year.value === null) return
+/** Invite: a short teaser plus (in a sync space) a read-only link to the story. */
+const inviting = ref(false)
+const inviteText = computed(() => {
+  // The year's numbers are only worked out once somebody asks for them.
+  if (!inviting.value || year.value === null) return ''
   const room = roomWrapped({
     players: store.players,
     tournaments: store.tournaments,
     year: year.value,
   })
-  void share(`Ping Wrapped ${year.value}`, roomShareText(room, hasLink.value))
-}
+  return roomShareText(room, link.value !== undefined)
+})
 </script>
 
 <template>
@@ -50,10 +53,16 @@ function invite() {
       <button class="wrapped-banner-btn" @click="open(true)">
         <i class="pi pi-user" /> Skip to mine
       </button>
-      <button class="wrapped-banner-btn" aria-label="Invite the others" @click="invite">
+      <button class="wrapped-banner-btn" aria-label="Invite the others" @click="inviting = true">
         <i class="pi pi-share-alt" /> Invite
       </button>
     </div>
+    <WrappedShareDialog
+      v-model:visible="inviting"
+      :title="`Ping Wrapped ${year}`"
+      :text="inviteText"
+      :link="link"
+    />
   </section>
 </template>
 

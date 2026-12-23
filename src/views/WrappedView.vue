@@ -8,9 +8,10 @@ import { playerWrapped } from '@/lib/wrapped/player'
 import { playerShareText, playerSlides, roomShareText, roomSlides } from '@/lib/wrapped/slides'
 import { defaultWrappedYear } from '@/lib/wrapped/season'
 import type { SlideAction, WrappedInput } from '@/lib/wrapped/types'
-import { useWrappedShare } from '@/composables/useWrappedShare'
+import { useWrappedLink } from '@/composables/useWrappedLink'
 import { useWrappedSource } from '@/composables/useWrappedSource'
 import StoryPlayer from '@/components/wrapped/StoryPlayer.vue'
+import WrappedShareDialog from '@/components/wrapped/WrappedShareDialog.vue'
 
 /**
  * Year-in-review story. Without `playerId` it plays the room's story, which
@@ -31,7 +32,7 @@ const year = computed(() => (props.year ? Number(props.year) : defaultWrappedYea
 const playerId = computed(() => props.playerId || null)
 
 const source = useWrappedSource(year)
-const { share, hasLink } = useWrappedShare(year, source.shared)
+const { link } = useWrappedLink(year, source.shared)
 
 const input = computed<WrappedInput>(() => ({
   players: source.players.value,
@@ -103,17 +104,21 @@ function pick(id: string) {
   })
 }
 
+// ---- sharing ----
+
+const sharing = ref(false)
+const shareTitle = computed(() =>
+  player.value ? `${player.value.name}'s Ping Wrapped ${year.value}` : `Ping Wrapped ${year.value}`,
+)
+const shareText = computed(() => {
+  const withLink = link.value !== undefined
+  return player.value ? playerShareText(player.value, withLink) : roomShareText(room.value, withLink)
+})
+
 function onAction(id: SlideAction['id']) {
   switch (id) {
     case 'share':
-      if (player.value) {
-        void share(
-          `${player.value.name}'s Ping Wrapped ${year.value}`,
-          playerShareText(player.value, hasLink.value),
-        )
-      } else {
-        void share(`Ping Wrapped ${year.value}`, roomShareText(room.value, hasLink.value))
-      }
+      sharing.value = true
       break
     case 'pick':
       openPicker()
@@ -134,6 +139,7 @@ function onAction(id: SlideAction['id']) {
     :key="playerId ?? 'room'"
     v-model="index"
     :slides="slides"
+    :paused="sharing"
     @close="close"
     @pick="pick"
     @action="onAction"
@@ -155,4 +161,6 @@ function onAction(id: SlideAction['id']) {
       <Button label="Back to tournaments" icon="pi pi-arrow-left" @click="router.replace({ name: 'home' })" />
     </template>
   </div>
+
+  <WrappedShareDialog v-model:visible="sharing" :title="shareTitle" :text="shareText" :link="link" />
 </template>

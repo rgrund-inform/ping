@@ -4,6 +4,7 @@ import Dialog from 'primevue/dialog'
 import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import qrcode from 'qrcode-generator'
+import { useShareSheet } from '@/composables/useShareSheet'
 import { useTournamentsStore } from '@/stores/tournaments'
 import { encodeTournamentShare } from '@/lib/shareCodec'
 import { shareSummaryText } from '@/lib/shareText'
@@ -26,7 +27,7 @@ const summary = ref('')
 const qrSvg = ref('')
 const qrError = ref(false)
 const pending = ref(false)
-const canShare = typeof navigator !== 'undefined' && !!navigator.share
+const { canShare, share } = useShareSheet()
 
 watch(
   () => [props.visible, props.tournament] as const,
@@ -75,12 +76,8 @@ const copyWithSummary = () =>
 
 async function shareLink() {
   if (!props.tournament) return
-  try {
-    // Messengers show `text` above the link and mostly ignore `title`.
-    await navigator.share({ title: props.tournament.name, text: summary.value, url: url.value })
-  } catch {
-    // AbortError when the user dismisses the share sheet — nothing to report.
-  }
+  // Messengers show `text` above the link and mostly ignore `title`.
+  await share({ title: props.tournament.name, text: summary.value, url: url.value })
 }
 </script>
 

@@ -76,7 +76,7 @@ A "fact engine" surfaces hype lines from local match history: head-to-head domin
     │       ├── room.ts, player.ts # the numbers; persona.ts assigns personas
     │       ├── slides.ts          # stats → Slide[]; ALL story copy lives here
     │       └── season.ts          # which year is offered when (banner, History)
-    ├── composables/               # useCountUp, useWrappedShare, useWrappedSource
+    ├── composables/               # useCountUp, useShareSheet, useWrappedLink, useWrappedSource
     ├── views/
     │   ├── HomeView.vue           # tournaments list + new-tournament dialog
     │   ├── TournamentView.vue     # tabs: Next / All / Standings|Bracket / Roster
@@ -89,7 +89,7 @@ A "fact engine" surfaces hype lines from local match history: head-to-head domin
                                    # ScoreEntryDialog, RoundRobinTable, BracketView,
                                    # RosterPanel, FactCard, SyncDialog
                                    # wrapped/: StoryPlayer, WrappedSlide (+ slides/),
-                                   #           WrappedBanner, demoSlides.ts
+                                   #           WrappedBanner, WrappedShareDialog, demoSlides.ts
 ```
 
 ## Data model & persistence
@@ -201,7 +201,7 @@ The components under `src/components/wrapped/` only render `Slide`s (`StoryPlaye
 - An upset is a win against someone whose season win rate is at least 20 points higher (both with 20+ matches).
 - Tone: the room section only celebrates. Lopsided records (worst head-to-head, lost deciders) appear only in the affected player's own story.
 - Season (`season.ts`): a year's story opens on 1 December and needs 20 matches. `#/wrapped` without a year shows the current year in December and the previous year otherwise. Home shows `WrappedBanner` in December and January; History lists a button per open year.
-- Sharing (`useWrappedShare`): in a sync space Share and Invite attach a **read-only link**, `#/wrapped/<year>?s=<spaceId>&r=<readKey>` — never the join link, which would hand out write access. `useWrappedSource` fetches that year's snapshot into memory for a visitor: nothing is stored and the device does not join the space. See "Read-only links" under Sync. Outside a sync space only the text is shared.
+- Sharing: Share and Invite open `WrappedShareDialog` (text, link, QR code, Copy and Share buttons) — never call `navigator.share` straight from a button: in Firefox for Android it failed without a sign, so the button looked dead. Every Share button goes through `useShareSheet` (reports a failed sheet, stays silent when the user closes it) and sits next to a Copy button. In a sync space the dialog carries a **read-only link** (`useWrappedLink`), `#/wrapped/<year>?s=<spaceId>&r=<readKey>` — never the join link, which would hand out write access. `useWrappedSource` fetches that year's snapshot into memory for a visitor: nothing is stored and the device does not join the space. See "Read-only links" under Sync. Outside a sync space only the text is shared.
 
 **Adding a slide:** compute the number in `room.ts`/`player.ts` (extend the type, add a test), then add the slide in `slides.ts` with a skip condition and extend the slide-order test. A new layout means a new `kind` in the `Slide` union plus a component in `components/wrapped/slides/`.
 

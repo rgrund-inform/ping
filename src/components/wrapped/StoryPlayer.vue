@@ -12,6 +12,8 @@ const props = defineProps<{
   slides: Slide[]
   /** Index of the current slide. */
   modelValue: number
+  /** Something is open on top of the story (a dialog): its keys are not for the story. */
+  paused?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -100,6 +102,7 @@ function onTouchEnd(event: TouchEvent) {
 // ---- keyboard ----
 
 function onKeydown(event: KeyboardEvent) {
+  if (props.paused) return
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
   // Only controls of the story count; a focused button of the page behind must not fire.
   const onControl =

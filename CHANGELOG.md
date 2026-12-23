@@ -1,3 +1,10 @@
+## [1.19.3](https://github.com/rgrund-inform/ping/compare/v1.19.2...v1.19.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **pwa:** hold back "What's new" while a newer version is installing ([b2a37a5](https://github.com/rgrund-inform/ping/commit/b2a37a55dcfb80086e97eb6c533f52d728e8dbed))
+
 ## [1.19.2](https://github.com/rgrund-inform/ping/compare/v1.19.1...v1.19.2) (2026-12-23)
 
 

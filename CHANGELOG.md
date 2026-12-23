@@ -1,3 +1,16 @@
+# [1.19.0](https://github.com/rgrund-inform/ping/compare/v1.18.0...v1.19.0) (2026-12-23)
+
+
+### Bug Fixes
+
+* **home:** remove the legacy tournament file import ([b3801d7](https://github.com/rgrund-inform/ping/commit/b3801d71608e8eb9f6eb72c3e20e06ae8a9a66eb))
+* **tournament:** keep the last tab reachable on phones ([6ab66d3](https://github.com/rgrund-inform/ping/commit/6ab66d337c65b325b93adb662de59406a7d181ab))
+
+
+### Features
+
+* **wrapped:** share a read-only link instead of the join link ([9a86391](https://github.com/rgrund-inform/ping/commit/9a86391bd78e9f35531fadc05e17e2ec38d46473))
+
 # [1.18.0](https://github.com/rgrund-inform/ping/compare/v1.17.0...v1.18.0) (2026-12-23)
 
 

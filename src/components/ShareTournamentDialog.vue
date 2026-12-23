@@ -55,10 +55,6 @@ watch(
   { immediate: true },
 )
 
-function close() {
-  emit('update:visible', false)
-}
-
 async function copyToClipboard(text: string, done: string) {
   try {
     await navigator.clipboard.writeText(text)
@@ -101,34 +97,23 @@ async function shareLink() {
         Scan the code or send the link — the tournament, its players and results travel inside it.
       </p>
 
-      <div v-if="pending" class="py-8 text-center">
-        <i class="pi pi-spinner pi-spin text-2xl text-primary-500" />
-      </div>
-
-      <!-- White box so the code scans in dark theme too. -->
-      <div
-        v-else-if="qrSvg"
-        class="bg-white p-3 rounded-lg w-[16rem] max-w-full"
-        v-html="qrSvg"
-      />
-      <p v-else-if="qrError" class="text-sm opacity-70 text-center">
-        This tournament is too large for a QR code — use Copy link instead.
-      </p>
-
-      <div class="flex gap-2 justify-center flex-wrap">
+      <!-- Above the code: the dialog scrolls on a short screen, and the buttons must stay in view. -->
+      <div class="w-full flex flex-col gap-2">
         <Button
-          label="Copy link"
+          label="Copy summary and link"
           icon="pi pi-copy"
-          :disabled="pending || !url"
-          @click="copyLink"
-        />
-        <Button
-          label="Copy with summary"
-          icon="pi pi-clipboard"
-          severity="secondary"
-          outlined
+          fluid
           :disabled="pending || !url"
           @click="copyWithSummary"
+        />
+        <Button
+          label="Copy link only"
+          icon="pi pi-link"
+          severity="secondary"
+          outlined
+          fluid
+          :disabled="pending || !url"
+          @click="copyLink"
         />
         <Button
           v-if="canShare"
@@ -136,16 +121,23 @@ async function shareLink() {
           icon="pi pi-share-alt"
           severity="secondary"
           outlined
+          fluid
           :disabled="pending || !url"
           @click="shareLink"
         />
       </div>
-    </div>
 
-    <template #footer>
-      <div class="flex justify-end">
-        <Button label="Close" severity="secondary" text @click="close" />
+      <div v-if="pending" class="py-8 text-center">
+        <i class="pi pi-spinner pi-spin text-2xl text-primary-500" />
       </div>
-    </template>
+      <div v-else-if="qrSvg" class="flex flex-col items-center gap-2">
+        <p class="text-sm opacity-70 text-center">Or let someone scan it to get a copy</p>
+        <!-- White box so the code scans in dark theme too. -->
+        <div class="bg-white p-3 rounded-lg w-[16rem] max-w-full" v-html="qrSvg" />
+      </div>
+      <p v-else-if="qrError" class="text-sm opacity-70 text-center">
+        This tournament is too large for a QR code — send the link instead.
+      </p>
+    </div>
   </Dialog>
 </template>

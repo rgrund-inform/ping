@@ -42,7 +42,7 @@ const qrSvg = computed(() => {
   }
 })
 
-/** What "Copy with text" copies; the share sheet gets the same string. */
+/** What "Copy text and link" copies; the share sheet gets the same string. */
 const message = computed(() => messageWithLink(props.text, props.link))
 
 async function copy(value: string, done: string) {
@@ -70,7 +70,9 @@ const shareMessage = () => share(shareSheetData(props.title, props.text, props.l
     <div class="flex flex-col items-center gap-4">
       <div class="w-full rounded-lg border border-surface-200 dark:border-surface-700 p-3 text-sm">
         <p class="whitespace-pre-line">{{ props.text }}</p>
-        <p v-if="props.link" class="break-all text-primary-500">{{ props.link }}</p>
+        <p v-if="props.link" class="break-all text-primary-500 dark:text-primary-300">
+          {{ props.link }}
+        </p>
       </div>
 
       <p v-if="props.link" class="text-sm opacity-70 text-center">
@@ -81,22 +83,22 @@ const shareMessage = () => share(shareSheetData(props.title, props.text, props.l
         This device is not in a sync space, so there is no link to the story — only the text.
       </p>
 
-      <!-- White box so the code scans in dark theme too. -->
-      <div v-if="qrSvg" class="bg-white p-3 rounded-lg w-[14rem] max-w-full" v-html="qrSvg" />
-
-      <div class="flex gap-2 justify-center flex-wrap">
+      <!-- Above the code: the dialog scrolls on a short screen, and the buttons must stay in view. -->
+      <div class="w-full flex flex-col gap-2">
         <Button
-          v-if="props.link"
-          label="Copy link"
+          :label="props.link ? 'Copy text and link' : 'Copy text'"
           icon="pi pi-copy"
-          @click="copy(props.link, 'Link copied')"
+          fluid
+          @click="copy(message, props.link ? 'Text and link copied' : 'Text copied')"
         />
         <Button
-          :label="props.link ? 'Copy with text' : 'Copy text'"
-          icon="pi pi-clipboard"
-          :severity="props.link ? 'secondary' : undefined"
-          :outlined="!!props.link"
-          @click="copy(message, props.link ? 'Text and link copied' : 'Text copied')"
+          v-if="props.link"
+          label="Copy link only"
+          icon="pi pi-link"
+          severity="secondary"
+          outlined
+          fluid
+          @click="copy(props.link, 'Link copied')"
         />
         <Button
           v-if="canShare"
@@ -104,15 +106,16 @@ const shareMessage = () => share(shareSheetData(props.title, props.text, props.l
           icon="pi pi-share-alt"
           severity="secondary"
           outlined
+          fluid
           @click="shareMessage"
         />
       </div>
-    </div>
 
-    <template #footer>
-      <div class="flex justify-end">
-        <Button label="Close" severity="secondary" text @click="emit('update:visible', false)" />
+      <div v-if="qrSvg" class="flex flex-col items-center gap-2">
+        <p class="text-sm opacity-70 text-center">Or let someone in the room scan it</p>
+        <!-- White box so the code scans in dark theme too. -->
+        <div class="bg-white p-3 rounded-lg w-[14rem] max-w-full" v-html="qrSvg" />
       </div>
-    </template>
+    </div>
   </Dialog>
 </template>

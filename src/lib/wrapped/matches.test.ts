@@ -338,6 +338,27 @@ describe('wrappedMatches', () => {
     // Two minutes since last year's result, not eleven since the start.
     expect(matches[0].seconds).toBe(120)
   })
+
+  test('other years do not change the estimate (a read-only link only has this year)', () => {
+    // No trusted gap in 2026, so the one untimed match gets the fallback …
+    const thisYear = tournament({
+      id: 'now',
+      players: ['x', 'y'],
+      startedAt: at(3, 1),
+      results: [{ w: 'x', l: 'y' }],
+    })
+    // … and must not borrow the 60 s median of a tournament from last year.
+    const lastYear = tournament({
+      id: 'old',
+      players: ['x', 'y'],
+      startedAt: new Date(2025, 3, 1, 12, 0).getTime(),
+      results: [{ w: 'x', l: 'y', at: new Date(2025, 3, 1, 12, 1).getTime() }],
+    })
+    const alone = wrappedMatches(input([thisYear], 'x', 'y'))
+    const withHistory = wrappedMatches(input([lastYear, thisYear], 'x', 'y'))
+    expect(withHistory).toEqual(alone)
+    expect(alone[0].seconds).toBe(120)
+  })
 })
 
 describe('isDecider / isShutout', () => {

@@ -26,19 +26,9 @@ export function buildJoinUrl(
   spaceId: string,
   token: string,
   base: string = `${location.origin}${location.pathname}`,
-  next?: JoinNext,
 ): string {
   const query = new URLSearchParams({ s: spaceId, k: token })
-  if (next) query.set('next', next)
   return `${base}#/join?${query.toString()}`
-}
-
-/** Where a join link may send the device after joining (default: Home). */
-export type JoinNext = 'wrapped'
-
-/** Reads the `next` query value of a join link; anything unknown is ignored. */
-export function parseJoinNext(value: unknown): JoinNext | null {
-  return value === 'wrapped' ? value : null
 }
 
 export function buildJoinCode(spaceId: string, token: string): string {

@@ -52,7 +52,7 @@ Two phones running two tables at the same event, or your phone and your laptop, 
 2. On the other device, scan the QR code or open the join link (or paste the code `<space>.<key>` under **Join with code**).
 3. That's it. Results recorded on any device show up on the others within seconds; offline changes sync when the device is back online.
 
-Anyone with the join link can read and change the space, so share it only with people you trust. Leaving a space does not delete the shared data. The cloud icon only appears if the deployment has a sync server configured.
+Anyone with the join link can read and change the space, so share it only with people you trust. The **Share** and **Invite** buttons of Ping Wrapped send a different, read-only link: it can read the tournaments played in that year and nothing else, and cannot change anything. Leaving a space does not delete the shared data. The cloud icon only appears if the deployment has a sync server configured.
 
 Known limitation: if two devices create the same new player name while offline, you end up with two players of that name.
 

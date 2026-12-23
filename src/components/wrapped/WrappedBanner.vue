@@ -10,9 +10,8 @@ import { useWrappedShare } from '@/composables/useWrappedShare'
 /** Seasonal teaser on Home (December and January) that opens the story. */
 const router = useRouter()
 const store = useTournamentsStore()
-const { share } = useWrappedShare()
-
 const year = computed(() => bannerYear(store.tournaments))
+const { share, hasLink } = useWrappedShare(year)
 
 function open(skipToNames: boolean) {
   if (year.value === null) return
@@ -23,7 +22,7 @@ function open(skipToNames: boolean) {
   })
 }
 
-/** Invites the others: a short teaser plus (in a sync space) the link into the story. */
+/** Invites the others: a short teaser plus (in a sync space) a read-only link to the story. */
 function invite() {
   if (year.value === null) return
   const room = roomWrapped({
@@ -31,7 +30,7 @@ function invite() {
     tournaments: store.tournaments,
     year: year.value,
   })
-  void share(`Ping Wrapped ${year.value}`, roomShareText(room))
+  void share(`Ping Wrapped ${year.value}`, roomShareText(room, hasLink.value))
 }
 </script>
 

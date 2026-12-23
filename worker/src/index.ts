@@ -5,6 +5,7 @@ import {
   type SyncRequest,
   type SyncRow,
 } from '../../src/lib/sync/protocol'
+import { READ_KEY_PATTERN, parseScope } from '../../src/lib/sync/readKey'
 import { newSpaceId, newToken, sha256Hex } from './auth'
 import { SyncSpace } from './space'
 
@@ -14,6 +15,7 @@ const MAX_BODY_BYTES = 5 * 1024 * 1024
 const MAX_CHANGES = 10_000
 const MAX_ID_LENGTH = 128
 const SYNC_PATH = /^\/spaces\/([^/]+)\/sync$/
+const SNAPSHOT_PATH = /^\/spaces\/([^/]+)\/snapshot$/
 
 class HttpError extends Error {
   constructor(
@@ -75,6 +77,12 @@ async function route(request: Request, env: Env, url: URL, cors: Headers | null)
     return syncSpace(request, env, match[1])
   }
 
+  const snapshot = SNAPSHOT_PATH.exec(pathname)
+  if (snapshot) {
+    if (method !== 'GET') throw new HttpError(405, 'method not allowed')
+    return snapshotSpace(request, env, url, snapshot[1])
+  }
+
   throw new HttpError(404, 'not found')
 }
 
@@ -104,8 +112,7 @@ async function createSpace(env: Env): Promise<Response> {
 
 async function syncSpace(request: Request, env: Env, spaceId: string): Promise<Response> {
   if (!SPACE_ID_PATTERN.test(spaceId)) throw new HttpError(404, 'unknown space')
-  const auth = request.headers.get('Authorization') ?? ''
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : ''
+  const token = bearer(request)
   if (!TOKEN_PATTERN.test(token)) throw new HttpError(401, 'unauthorized')
 
   const req = parseSyncRequest(await readJson(request))
@@ -121,6 +128,35 @@ async function syncSpace(request: Request, env: Env, spaceId: string): Promise<R
     }
   }
   return Response.json(result)
+}
+
+/**
+ * Read-only rows for a read key. The key is checked against the scope named in
+ * the query, and the Durable Object returns only what that scope covers.
+ */
+async function snapshotSpace(request: Request, env: Env, url: URL, spaceId: string): Promise<Response> {
+  if (!SPACE_ID_PATTERN.test(spaceId)) throw new HttpError(404, 'unknown space')
+  const readKey = bearer(request)
+  if (!READ_KEY_PATTERN.test(readKey)) throw new HttpError(401, 'unauthorized')
+  const scope = parseScope(url.searchParams.get('scope'))
+  if (!scope) throw new HttpError(400, 'invalid scope')
+
+  const result = await env.SYNC_SPACE.getByName(spaceId).snapshot(readKey, scope)
+  if ('error' in result) {
+    switch (result.error) {
+      case 'unauthorized':
+        throw new HttpError(401, 'unauthorized')
+      case 'uninitialized':
+        throw new HttpError(404, 'unknown space')
+    }
+  }
+  // Private data behind a bearer key: keep it out of any shared cache.
+  return Response.json(result, { headers: { 'Cache-Control': 'no-store' } })
+}
+
+function bearer(request: Request): string {
+  const auth = request.headers.get('Authorization') ?? ''
+  return auth.startsWith('Bearer ') ? auth.slice(7) : ''
 }
 
 /** Reads at most MAX_BODY_BYTES and parses JSON. */

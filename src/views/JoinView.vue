@@ -5,7 +5,7 @@ import { useToast } from 'primevue/usetoast'
 import { useConfirm } from 'primevue/useconfirm'
 import { useSyncStore } from '@/stores/sync'
 import { SYNC_ENABLED } from '@/lib/sync/client'
-import { parseJoinNext, validJoin } from '@/lib/sync/joinCode'
+import { validJoin } from '@/lib/sync/joinCode'
 
 const route = useRoute()
 const router = useRouter()
@@ -16,12 +16,6 @@ const sync = useSyncStore()
 function goHome() {
   // replace() also drops the token from the address bar and history.
   router.replace({ name: 'home' })
-}
-
-/** Where a successful join ends up: Home, or the target named by the link. */
-function goNext() {
-  const next = parseJoinNext(route.query.next)
-  router.replace({ name: next ?? 'home' })
 }
 
 function fail(detail: string) {
@@ -37,7 +31,7 @@ function joinNow(spaceId: string, token: string) {
     detail: 'Tournaments on this device are now shared with the space.',
     life: 4000,
   })
-  goNext()
+  goHome()
 }
 
 onMounted(() => {
@@ -48,11 +42,8 @@ onMounted(() => {
   if (!sync.space) return joinNow(creds.spaceId, creds.token)
 
   if (sync.space.id === creds.spaceId) {
-    // A link that leads somewhere (e.g. Wrapped) needs no "already joined" notice.
-    if (!parseJoinNext(route.query.next)) {
-      toast.add({ severity: 'info', summary: 'Already in this sync space', life: 3000 })
-    }
-    return goNext()
+    toast.add({ severity: 'info', summary: 'Already in this sync space', life: 3000 })
+    return goHome()
   }
 
   let handled = false

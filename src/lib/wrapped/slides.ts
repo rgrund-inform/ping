@@ -697,19 +697,24 @@ export function playerSlides(p: PlayerWrapped): Slide[] {
 
 // ---- share texts ----
 
-/** Chat message for inviting the room to the story. The link is appended by the caller. */
-export function roomShareText(room: RoomWrapped): string {
-  return [
+/** Last line of a share text when the caller appends a link to the story. */
+const LINK_LINE = 'Find your own story:'
+
+/** Chat message for inviting the room to the story. With `withLink` the caller appends the link. */
+export function roomShareText(room: RoomWrapped, withLink: boolean): string {
+  const lines = [
     `🏓 Ping Wrapped ${room.year}`,
     `${count(room.matches, 'match', 'matches')} · ${count(room.tournaments, 'tournament')} · ${count(room.players, 'player')}`,
-    'Find your own story:',
-  ].join('\n')
+  ]
+  if (withLink) lines.push(LINK_LINE)
+  return lines.join('\n')
 }
 
-export function playerShareText(p: PlayerWrapped): string {
-  return [
+export function playerShareText(p: PlayerWrapped, withLink: boolean): string {
+  const lines = [
     `🏓 ${p.name}'s Ping Wrapped ${p.year}: ${PERSONA_TITLES[p.persona.key]}`,
     `${count(p.matches, 'match', 'matches')} · ${p.wins}–${p.losses} · ${pct(p.winRate)} won`,
-    'Find your own story:',
-  ].join('\n')
+  ]
+  if (withLink) lines.push(LINK_LINE)
+  return lines.join('\n')
 }

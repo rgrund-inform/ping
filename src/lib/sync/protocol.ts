@@ -29,6 +29,14 @@ export interface SyncResponse {
   changes: SyncRow[]
 }
 
+/**
+ * `GET /spaces/:id/snapshot?scope=<scope>` response: the live rows the read
+ * key's scope covers (see readKey.ts). Read-only; no cursor, no tombstones.
+ */
+export interface SnapshotResponse {
+  rows: SyncRow[]
+}
+
 /** `POST /spaces` response. The token is shown once and never retrievable again. */
 export interface CreateSpaceResponse {
   spaceId: string
@@ -45,4 +53,5 @@ export const ROUTES = {
   health: '/health',
   createSpace: '/spaces',
   sync: (spaceId: string) => `/spaces/${spaceId}/sync`,
+  snapshot: (spaceId: string) => `/spaces/${spaceId}/snapshot`,
 } as const

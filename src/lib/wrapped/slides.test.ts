@@ -348,14 +348,21 @@ describe('playerSlides', () => {
 
 describe('share texts', () => {
   test('room text carries the headline numbers', () => {
-    expect(roomShareText(fullRoom())).toBe(
+    expect(roomShareText(fullRoom(), true)).toBe(
       '🏓 Ping Wrapped 2026\n971 matches · 124 tournaments · 3 players\nFind your own story:',
+    )
+    // Without a link there is nothing to point at.
+    expect(roomShareText(fullRoom(), false)).toBe(
+      '🏓 Ping Wrapped 2026\n971 matches · 124 tournaments · 3 players',
     )
   })
 
   test('player text carries record and persona', () => {
-    expect(playerShareText(fullPlayer())).toBe(
+    expect(playerShareText(fullPlayer(), true)).toBe(
       "🏓 Bo's Ping Wrapped 2026: The Regular\n304 matches · 143–161 · 47% won\nFind your own story:",
+    )
+    expect(playerShareText(fullPlayer(), false)).toBe(
+      "🏓 Bo's Ping Wrapped 2026: The Regular\n304 matches · 143–161 · 47% won",
     )
   })
 })

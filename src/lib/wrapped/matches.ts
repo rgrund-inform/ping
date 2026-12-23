@@ -84,7 +84,7 @@ function resultGaps(t: Tournament): Map<string, number | null> {
  * Estimated time at the table per played match, in whole seconds. A match
  * lasts as long as the gap to the previous result of its tournament; gaps
  * that cannot be a match duration (bulk entry, breaks, missing timestamps)
- * are replaced by the median of the believable ones across all tournaments.
+ * are replaced by the median of the believable ones across the given tournaments.
  */
 export function estimateDurations(tournaments: Tournament[]): Map<string, number> {
   const gaps = new Map<string, number | null>()
@@ -101,19 +101,45 @@ export function estimateDurations(tournaments: Tournament[]): Map<string, number
   return durations
 }
 
+/** When a played match counts as played: its own stamp, else its tournament's start. */
+function playedAtOf(t: Tournament, m: Match): number {
+  return m.playedAt ?? t.startedAt ?? t.createdAt
+}
+
+/** The tournaments with at least one played match in [from, to). */
+function tournamentsPlayedIn(tournaments: Tournament[], from: number, to: number): Tournament[] {
+  const out: Tournament[] = []
+  for (const t of tournaments) {
+    for (const m of t.matches) {
+      if (!isPlayed(m)) continue
+      const playedAt = playedAtOf(t, m)
+      if (playedAt >= from && playedAt < to) {
+        out.push(t)
+        break
+      }
+    }
+  }
+  return out
+}
+
 /**
- * All played matches of the year, oldest first. Durations are estimated over
- * the complete tournaments, so a match right after New Year still knows the
- * result before it.
+ * All played matches of the year, oldest first.
+ *
+ * Durations are estimated over the complete tournaments of the year, so a
+ * match right after New Year still knows the result before it. Tournaments
+ * without a match in the year take no part: the story must show the same
+ * numbers on a member's device, which holds every year, and through a
+ * read-only link, which only gets the year's tournaments.
  */
 export function wrappedMatches(input: WrappedInput): WrappedMatch[] {
   const { from, to } = yearRange(input.year)
-  const durations = estimateDurations(input.tournaments)
+  const tournaments = tournamentsPlayedIn(input.tournaments, from, to)
+  const durations = estimateDurations(tournaments)
   const out: WrappedMatch[] = []
-  for (const t of input.tournaments) {
+  for (const t of tournaments) {
     for (const m of t.matches) {
       if (!isPlayed(m)) continue
-      const playedAt = m.playedAt ?? t.startedAt ?? t.createdAt
+      const playedAt = playedAtOf(t, m)
       if (playedAt < from || playedAt >= to) continue
       out.push({
         id: m.id,

@@ -6,9 +6,11 @@
 import {
   ROUTES,
   type CreateSpaceResponse,
+  type SnapshotResponse,
   type SyncRequest,
   type SyncResponse,
 } from './protocol'
+import { scopeString, type ReadScope } from './readKey'
 
 export const SYNC_URL = (import.meta.env.VITE_SYNC_URL ?? '').trim().replace(/\/+$/, '')
 export const SYNC_ENABLED = SYNC_URL.length > 0
@@ -87,5 +89,17 @@ export function syncSpace(
     method: 'POST',
     headers: { Authorization: `Bearer ${space.token}` },
     body: JSON.stringify(req),
+  })
+}
+
+/** Read-only rows for a read key (see readKey.ts); the space is not joined. */
+export function fetchSnapshot(
+  view: { spaceId: string; readKey: string },
+  scope: ReadScope,
+): Promise<SnapshotResponse> {
+  const query = new URLSearchParams({ scope: scopeString(scope) })
+  return request<SnapshotResponse>(`${ROUTES.snapshot(view.spaceId)}?${query.toString()}`, {
+    method: 'GET',
+    headers: { Authorization: `Bearer ${view.readKey}` },
   })
 }

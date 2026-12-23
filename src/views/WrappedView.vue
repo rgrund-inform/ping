@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Button from 'primevue/button'
-import { useTournamentsStore } from '@/stores/tournaments'
 import { useSyncStore } from '@/stores/sync'
 import { roomWrapped } from '@/lib/wrapped/room'
 import { playerWrapped } from '@/lib/wrapped/player'
@@ -10,27 +9,33 @@ import { playerShareText, playerSlides, roomShareText, roomSlides } from '@/lib/
 import { defaultWrappedYear } from '@/lib/wrapped/season'
 import type { SlideAction, WrappedInput } from '@/lib/wrapped/types'
 import { useWrappedShare } from '@/composables/useWrappedShare'
+import { useWrappedSource } from '@/composables/useWrappedSource'
 import StoryPlayer from '@/components/wrapped/StoryPlayer.vue'
 
 /**
  * Year-in-review story. Without `playerId` it plays the room's story, which
  * ends in the name grid; with one it plays that player's story.
+ *
+ * The matches come from this device's store, or — when the page was opened
+ * through a read-only link (`?s=…&r=…`) — from a snapshot of the sync space
+ * that is only held in memory (see `useWrappedSource`).
  */
 const props = defineProps<{ year?: string; playerId?: string }>()
 
 const route = useRoute()
 const router = useRouter()
-const store = useTournamentsStore()
 const sync = useSyncStore()
-const { share } = useWrappedShare()
 
 const year = computed(() => (props.year ? Number(props.year) : defaultWrappedYear()))
 // vue-router passes an absent optional param as an empty string.
 const playerId = computed(() => props.playerId || null)
 
+const source = useWrappedSource(year)
+const { share, hasLink } = useWrappedShare(year, source.shared)
+
 const input = computed<WrappedInput>(() => ({
-  players: store.players,
-  tournaments: store.tournaments,
+  players: source.players.value,
+  tournaments: source.tournaments.value,
   year: year.value,
 }))
 
@@ -47,7 +52,8 @@ function startIndex(): number {
 
 const index = ref(startIndex())
 watch(
-  () => `${year.value}|${playerId.value}|${route.query.pick}`,
+  // The slides can arrive after the page (read-only link, fresh join): start over then.
+  () => `${year.value}|${playerId.value}|${route.query.pick}|${slides.value.length > 0}`,
   () => (index.value = startIndex()),
 )
 
@@ -60,10 +66,18 @@ watch(
   { immediate: true },
 )
 
-/** Right after joining a space the data is still on its way. */
+/** A read-only link is being fetched, or the device just joined a space and its data is on the way. */
 const loading = computed(
-  () => sync.space !== null && (sync.lastSyncAt === null || sync.status === 'syncing'),
+  () =>
+    source.loading.value ||
+    (sync.space !== null && (sync.lastSyncAt === null || sync.status === 'syncing')),
 )
+
+/** Keeps a read-only link's credentials on every navigation inside the story. */
+function linkQuery(): Record<string, string> {
+  const shared = source.shared.value
+  return shared ? { s: shared.spaceId, r: shared.readKey } : {}
+}
 
 function close() {
   // Back to where the story was opened from; Home when it was opened by link.
@@ -72,22 +86,33 @@ function close() {
 }
 
 function openPicker(replace = false) {
-  const to = { name: 'wrapped', params: { year: String(year.value) }, query: { pick: '1' } }
+  const to = {
+    name: 'wrapped',
+    params: { year: String(year.value) },
+    query: { ...linkQuery(), pick: '1' },
+  }
   if (replace) router.replace(to)
   else router.push(to)
 }
 
 function pick(id: string) {
-  router.push({ name: 'wrapped', params: { year: String(year.value), playerId: id } })
+  router.push({
+    name: 'wrapped',
+    params: { year: String(year.value), playerId: id },
+    query: linkQuery(),
+  })
 }
 
 function onAction(id: SlideAction['id']) {
   switch (id) {
     case 'share':
       if (player.value) {
-        void share(`${player.value.name}'s Ping Wrapped ${year.value}`, playerShareText(player.value))
+        void share(
+          `${player.value.name}'s Ping Wrapped ${year.value}`,
+          playerShareText(player.value, hasLink.value),
+        )
       } else {
-        void share(`Ping Wrapped ${year.value}`, roomShareText(room.value))
+        void share(`Ping Wrapped ${year.value}`, roomShareText(room.value, hasLink.value))
       }
       break
     case 'pick':
@@ -115,7 +140,12 @@ function onAction(id: SlideAction['id']) {
   />
 
   <div v-else class="flex flex-col items-center gap-3 py-16 text-center">
-    <template v-if="loading">
+    <template v-if="source.error.value">
+      <i class="pi pi-link text-3xl text-primary-500" />
+      <p class="opacity-70">{{ source.error.value }}</p>
+      <Button label="Open Ping" icon="pi pi-arrow-left" @click="router.replace({ name: 'home' })" />
+    </template>
+    <template v-else-if="loading">
       <i class="pi pi-sync pi-spin text-3xl text-primary-500" />
       <p class="opacity-70">Loading the room's matches…</p>
     </template>

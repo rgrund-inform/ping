@@ -42,16 +42,13 @@ export function newToken(): string {
   return base64url(randomBytes(32))
 }
 
-export async function sha256Hex(s: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
-}
+export { sha256Hex } from '../../src/lib/sync/hash'
 
 /**
- * Constant-time equality for two hex digests. Inputs are fixed-length SHA-256
- * hex strings, so the early length check leaks nothing secret.
+ * Constant-time equality for two secrets of a fixed, public length (SHA-256
+ * hex digests, read keys), so the early length check leaks nothing secret.
  */
-export function timingSafeEqualHex(a: string, b: string): boolean {
+export function timingSafeEqual(a: string, b: string): boolean {
   const enc = new TextEncoder()
   const x = enc.encode(a)
   const y = enc.encode(b)

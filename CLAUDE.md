@@ -61,7 +61,8 @@ A "fact engine" surfaces hype lines from local match history: head-to-head domin
     │   ├── sync/                  # shared by client AND worker (no DOM/Vue imports)
     │   │   ├── protocol.ts        # wire types, routes, id/token patterns
     │   │   ├── merge.ts           # per-entity merge, normalizeTournament, applyRows
-    │   │   ├── client.ts          # fetch wrapper (createSpace, sync)
+    │   │   ├── client.ts          # fetch wrapper (createSpace, sync, snapshot)
+    │   │   ├── readKey.ts         # read keys: scoped read-only access (+ readLink.ts, hash.ts)
     │   │   └── engine.ts          # runSync: push dirty → pull → applyRemote
     │   ├── schedule.ts            # round-robin (circle method) + regenerate
     │   ├── bracket.ts             # single-elim with byes, winner promotion
@@ -75,14 +76,14 @@ A "fact engine" surfaces hype lines from local match history: head-to-head domin
     │       ├── room.ts, player.ts # the numbers; persona.ts assigns personas
     │       ├── slides.ts          # stats → Slide[]; ALL story copy lives here
     │       └── season.ts          # which year is offered when (banner, History)
-    ├── composables/               # useCountUp, useWrappedShare
+    ├── composables/               # useCountUp, useWrappedShare, useWrappedSource
     ├── views/
     │   ├── HomeView.vue           # tournaments list + new-tournament dialog
     │   ├── TournamentView.vue     # tabs: Next / All / Standings|Bracket / Roster
     │   ├── HistoryView.vue
     │   ├── PlayersView.vue        # sortable global stats
     │   ├── PlayerView.vue         # single-player detail + H2H + recent
-    │   ├── JoinView.vue           # #/join?s=<spaceId>&k=<token>[&next=wrapped] → join sync space
+    │   ├── JoinView.vue           # #/join?s=<spaceId>&k=<token> → join sync space
     │   └── WrappedView.vue        # #/wrapped/:year?/:playerId? → story
     └── components/                # NewTournamentDialog, PlayerPicker, MatchCard,
                                    # ScoreEntryDialog, RoundRobinTable, BracketView,
@@ -145,6 +146,7 @@ Devices can share state through a **sync space** on Cloudflare. Optional twice o
 | `GET /health` | — | 200 |
 | `POST /spaces` | — | `{ spaceId, token }` (token shown once) |
 | `POST /spaces/:id/sync` | `Authorization: Bearer <token>`, body `{ cursor, changes }` | `{ cursor, changes }` |
+| `GET /spaces/:id/snapshot?scope=<scope>` | `Authorization: Bearer <readKey>` | `{ rows }` (read-only, see "Read-only links") |
 
 `cursor` is the highest `seq` the client has seen (0 initially). The server merges `changes`, bumps `seq` on rows that changed, and returns every row with `seq > cursor` (including the caller's own; merge is idempotent).
 
@@ -158,6 +160,15 @@ Devices can share state through a **sync space** on Cloudflare. Optional twice o
 **Client.** Pinia store `sync` (`src/stores/sync.ts`, persisted under `localStorage['ping.sync.v1']`) holds the space `{ id, token, url }`, cursor, status and a dirty-id set filled from `tournamentsStore.$onAction` (`importJSON` marks everything; when joined, an import merges into the space). `runSync()` (`src/lib/sync/engine.ts`) is single-flight: push dirty rows → `applyRemote` the response → store cursor → clear only the ids snapshotted at push time. Triggers: 1.5 s debounce after a change, `visibilitychange` → visible, `online`, every 30 s while visible and joined. A 401 leaves the space; network errors show `offline`.
 
 **Joining.** `SyncDialog` (cloud button in the menubar, only when `VITE_SYNC_URL` is set) creates a space or shows its QR/link. The join link is `#/join?s=<spaceId>&k=<token>` (handled by `JoinView`); the typeable code is `<spaceId>.<token>`. Leaving a space does not delete remote data.
+
+**Read-only links.** The join link grants write access, so anything meant for a chat uses a **read key** instead (`src/lib/sync/readKey.ts`): `HMAC-SHA256(key = sha256Hex(token), "ping-read-v1:" + scope)`. Every member device can derive it, the DO can check it against the token hash it already stores (nothing minted or stored), and it cannot be turned into the token or into another scope's key. The only scope so far is `wrapped:<year>`.
+
+- **The scope is enforced on the server**, by `rowsInScope`: a `wrapped:2026` key returns only tournaments with a result or completion in 2026 and the players in them. The server does not know the viewer's time zone, so the year is cut as wide as local years reach (UTC+14 to UTC-12) and the client makes the exact cut. A tournament is returned whole, so one that runs across New Year is readable with either year's key. A key without a server-side filter would be worth nothing.
+- "Result" means the same on both sides (`isPlayed` in `wrapped/matches.ts`, mirrored in `playedWithin`): byes and open slots do not count. `wrappedMatches` only looks at tournaments with a match in the year, so a visitor's story shows the same numbers as a member's.
+- `snapshot` never writes: no merge, no `lastSeenAt` (a forgotten link must not keep a space alive). `/sync` only accepts the token.
+- Adding a scope (e.g. one tournament): extend `ReadScope`, `scopeString`, `parseScope` and `rowsInScope` together, with tests for what the new key must **not** return.
+- No revocation: a read key is valid as long as the space's token is. Withdrawing a link would need token rotation, which does not exist.
+- Links live in `readLink.ts` (client only): `#/wrapped/<year>?s=<spaceId>&r=<readKey>`. Never put the token in a link other than the join link.
 
 **Known limitation.** The same player name created offline on two phones yields two players (different ids); last-writer-wins can't merge identities. A "merge players" action would be the fix.
 
@@ -190,7 +201,7 @@ The components under `src/components/wrapped/` only render `Slide`s (`StoryPlaye
 - An upset is a win against someone whose season win rate is at least 20 points higher (both with 20+ matches).
 - Tone: the room section only celebrates. Lopsided records (worst head-to-head, lost deciders) appear only in the affected player's own story.
 - Season (`season.ts`): a year's story opens on 1 December and needs 20 matches. `#/wrapped` without a year shows the current year in December and the previous year otherwise. Home shows `WrappedBanner` in December and January; History lists a button per open year.
-- Sharing (`useWrappedShare`): in a sync space the link is the join link plus `next=wrapped`, so the recipient joins the space and lands in the story — same access as the join link. `parseJoinNext` whitelists the target; never route to an arbitrary `next`.
+- Sharing (`useWrappedShare`): in a sync space Share and Invite attach a **read-only link**, `#/wrapped/<year>?s=<spaceId>&r=<readKey>` — never the join link, which would hand out write access. `useWrappedSource` fetches that year's snapshot into memory for a visitor: nothing is stored and the device does not join the space. See "Read-only links" under Sync. Outside a sync space only the text is shared.
 
 **Adding a slide:** compute the number in `room.ts`/`player.ts` (extend the type, add a test), then add the slide in `slides.ts` with a skip condition and extend the slide-order test. A new layout means a new `kind` in the `Slide` union plus a component in `components/wrapped/slides/`.
 

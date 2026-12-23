@@ -1,13 +1,20 @@
 import { DurableObject } from 'cloudflare:workers'
 import { mergeRow, stableStringify } from '../../src/lib/sync/merge'
-import type { SyncRequest, SyncResponse, SyncRow } from '../../src/lib/sync/protocol'
-import { timingSafeEqualHex } from './auth'
+import type {
+  SnapshotResponse,
+  SyncRequest,
+  SyncResponse,
+  SyncRow,
+} from '../../src/lib/sync/protocol'
+import { deriveReadKey, rowsInScope, type ReadScope } from '../../src/lib/sync/readKey'
+import { timingSafeEqual } from './auth'
 
 /** A space nobody synced for this long is deleted by its alarm. */
 const IDLE_TTL_MS = 365 * 24 * 60 * 60 * 1000
 
 export type InitResult = { ok: true } | { error: 'conflict' }
 export type SyncResult = SyncResponse | { error: 'unauthorized' | 'uninitialized' | 'invalid-row' }
+export type SnapshotResult = SnapshotResponse | { error: 'unauthorized' | 'uninitialized' }
 
 type MetaRow = { value: string }
 type EntityRow = { body: string }
@@ -39,7 +46,7 @@ export class SyncSpace extends DurableObject<Env> {
     }
     const existing = this.getMeta('tokenHash')
     if (existing !== null) {
-      return timingSafeEqualHex(existing, tokenHash) ? { ok: true } : { error: 'conflict' }
+      return timingSafeEqual(existing, tokenHash) ? { ok: true } : { error: 'conflict' }
     }
     const now = String(Date.now())
     this.ctx.storage.transactionSync(() => {
@@ -57,7 +64,7 @@ export class SyncSpace extends DurableObject<Env> {
     if (!this.initialized) return { error: 'uninitialized' }
     const expected = this.getMeta('tokenHash')
     if (expected === null) return { error: 'uninitialized' }
-    if (!timingSafeEqualHex(expected, tokenHash)) return { error: 'unauthorized' }
+    if (!timingSafeEqual(expected, tokenHash)) return { error: 'unauthorized' }
 
     let counter: number
     try {
@@ -82,6 +89,27 @@ export class SyncSpace extends DurableObject<Env> {
 
     await this.ctx.storage.setAlarm(Date.now() + IDLE_TTL_MS)
     return { cursor: counter, changes }
+  }
+
+  /**
+   * Read-only view for the holder of a read key: the live rows its scope
+   * covers. Writes nothing — it neither merges nor counts as activity for the
+   * idle expiry, so a forgotten link cannot keep a space alive.
+   */
+  async snapshot(readKey: string, scope: ReadScope): Promise<SnapshotResult> {
+    if (!this.initialized) return { error: 'uninitialized' }
+    const tokenHash = this.getMeta('tokenHash')
+    if (tokenHash === null) return { error: 'uninitialized' }
+    const expected = await deriveReadKey(tokenHash, scope)
+    if (!timingSafeEqual(expected, readKey)) return { error: 'unauthorized' }
+    // The await let other events in: the idle alarm may have deleted the space.
+    if (!this.initialized) return { error: 'uninitialized' }
+
+    const rows = this.ctx.storage.sql
+      .exec<EntityRow>('SELECT body FROM entities WHERE deleted = 0 ORDER BY seq')
+      .toArray()
+      .map((r) => JSON.parse(r.body) as SyncRow)
+    return { rows: rowsInScope(rows, scope) }
   }
 
   /** Idle-expiry: delete the whole space once nobody synced for IDLE_TTL_MS. */

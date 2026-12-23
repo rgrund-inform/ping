@@ -1,3 +1,10 @@
+## [1.20.1](https://github.com/rgrund-inform/ping/compare/v1.20.0...v1.20.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **share:** keep the copy and share buttons in view on small phones ([526d602](https://github.com/rgrund-inform/ping/commit/526d6028da7fd4223fb8e2cc4e3e4d8db2f03921))
+
 # [1.20.0](https://github.com/rgrund-inform/ping/compare/v1.19.4...v1.20.0) (2026-12-23)
 
 

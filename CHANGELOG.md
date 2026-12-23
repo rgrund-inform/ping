@@ -1,3 +1,10 @@
+# [1.18.0](https://github.com/rgrund-inform/ping/compare/v1.17.0...v1.18.0) (2026-12-23)
+
+
+### Features
+
+* **wrapped:** add Ping Wrapped, a year-in-review story ([60102b9](https://github.com/rgrund-inform/ping/commit/60102b9f6b67bb89125639bd389f0f7a5bf7f08c))
+
 # [1.17.0](https://github.com/rgrund-inform/ping/compare/v1.16.0...v1.17.0) (2026-10-30)
 
 

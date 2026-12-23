@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import qrcode from 'qrcode-generator'
 import { useShareSheet } from '@/composables/useShareSheet'
+import { messageWithLink, shareSheetData } from '@/lib/shareSheet'
 import { useTournamentsStore } from '@/stores/tournaments'
 import { encodeTournamentShare } from '@/lib/shareCodec'
 import { shareSummaryText } from '@/lib/shareText'
@@ -72,12 +73,12 @@ const copyLink = () => copyToClipboard(url.value, 'Link copied')
 
 /** Summary plus URL — for pasting into a chat where the share sheet is unavailable. */
 const copyWithSummary = () =>
-  copyToClipboard(`${summary.value}\n${url.value}`, 'Summary and link copied')
+  copyToClipboard(messageWithLink(summary.value, url.value), 'Summary and link copied')
 
 async function shareLink() {
   if (!props.tournament) return
-  // Messengers show `text` above the link and mostly ignore `title`.
-  await share({ title: props.tournament.name, text: summary.value, url: url.value })
+  // Summary and link go as one string, not as `url`: see `shareSheetData`.
+  await share(shareSheetData(props.tournament.name, summary.value, url.value))
 }
 </script>
 

@@ -5,6 +5,7 @@ import Button from 'primevue/button'
 import { useToast } from 'primevue/usetoast'
 import qrcode from 'qrcode-generator'
 import { useShareSheet } from '@/composables/useShareSheet'
+import { messageWithLink, shareSheetData } from '@/lib/shareSheet'
 
 /**
  * What Share and Invite open: the message, its read-only link (also as a QR
@@ -41,8 +42,8 @@ const qrSvg = computed(() => {
   }
 })
 
-/** The message as it is pasted into a chat: the text, then the link on its own line. */
-const message = computed(() => (props.link ? `${props.text}\n${props.link}` : props.text))
+/** What "Copy with text" copies; the share sheet gets the same string. */
+const message = computed(() => messageWithLink(props.text, props.link))
 
 async function copy(value: string, done: string) {
   try {
@@ -53,8 +54,8 @@ async function copy(value: string, done: string) {
   }
 }
 
-/** Messengers show `text` above the link and mostly ignore `title`. */
-const shareMessage = () => share({ title: props.title, text: props.text, url: props.link })
+/** Text and link go as one string, not as `url`: see `shareSheetData`. */
+const shareMessage = () => share(shareSheetData(props.title, props.text, props.link))
 </script>
 
 <template>

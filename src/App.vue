@@ -12,6 +12,7 @@ import { exportFilename } from '@/lib/transfer'
 import { downloadJSON } from '@/utils/download'
 import { parseChangelog, releasesBetween, type Release } from '@/lib/changelog'
 import { updateOnTheWay } from '@/lib/appUpdate'
+import UpdateNotice from '@/components/UpdateNotice.vue'
 import ChangelogDialog from '@/components/ChangelogDialog.vue'
 import SyncDialog from '@/components/SyncDialog.vue'
 import { syncedAgo, useSyncStore } from '@/stores/sync'
@@ -271,6 +272,7 @@ onMounted(() => {
       </div>
     </template>
   </Menubar>
+  <UpdateNotice />
 
   <input
     ref="fileInput"

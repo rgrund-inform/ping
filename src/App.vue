@@ -11,6 +11,7 @@ import { useTournamentsStore } from '@/stores/tournaments'
 import { exportFilename } from '@/lib/transfer'
 import { downloadJSON } from '@/utils/download'
 import { parseChangelog, releasesBetween, type Release } from '@/lib/changelog'
+import { updateOnTheWay } from '@/lib/appUpdate'
 import ChangelogDialog from '@/components/ChangelogDialog.vue'
 import SyncDialog from '@/components/SyncDialog.vue'
 import { syncedAgo, useSyncStore } from '@/stores/sync'
@@ -150,8 +151,12 @@ const LAST_SEEN_VERSION_KEY = 'ping.lastSeenVersion'
 const changelogVisible = ref(false)
 const newReleases = ref<Release[]>([])
 
-function checkForUpdate() {
+async function checkForUpdate() {
   const lastSeen = localStorage.getItem(LAST_SEEN_VERSION_KEY)
+  // A newer version is already being installed and will reload the page in a
+  // moment. Leave "What's new" to it: it then covers everything since `lastSeen`,
+  // instead of this dialog opening only to be replaced by the next one.
+  if (lastSeen && lastSeen !== version && (await newerVersionOnTheWay())) return
   localStorage.setItem(LAST_SEEN_VERSION_KEY, version)
   // First visit: nothing is "new" yet — record the version silently.
   if (!lastSeen || lastSeen === version) return
@@ -159,6 +164,15 @@ function checkForUpdate() {
   if (releases.length > 0) {
     newReleases.value = releases
     changelogVisible.value = true
+  }
+}
+
+async function newerVersionOnTheWay(): Promise<boolean> {
+  if (!('serviceWorker' in navigator)) return false
+  try {
+    return await updateOnTheWay(await navigator.serviceWorker.getRegistration())
+  } catch {
+    return false
   }
 }
 
@@ -182,7 +196,7 @@ onMounted(() => {
     e.preventDefault()
     installEvent.value = e
   })
-  checkForUpdate()
+  void checkForUpdate()
 })
 </script>
 

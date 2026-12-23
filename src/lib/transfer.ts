@@ -196,78 +196,7 @@ export function exportFilename(now: Date = new Date()): string {
   return `ping-export-${y}-${m}-${d}.json`
 }
 
-// ---- single-tournament export / import ----
-
-export interface TournamentExportFile {
-  app: 'ping'
-  kind: 'tournament'
-  exportedAt: number
-  tournament: Tournament
-  /** Only the players referenced by this tournament. */
-  players: Record<PlayerId, Player>
-}
-
-/**
- * Bundle one tournament plus the players it references into a JSON string.
- *
- * @deprecated File export replaced by share links (shareCodec); kept as
- * fixture builder for parse tests until file import is removed.
- */
-export function buildTournamentExport(
-  tournament: Tournament,
-  allPlayers: Record<PlayerId, Player>,
-): string {
-  const players: Record<PlayerId, Player> = {}
-  for (const pid of tournament.players) {
-    const p = allPlayers[pid]
-    if (p) players[pid] = p
-  }
-  const file: TournamentExportFile = {
-    app: 'ping',
-    kind: 'tournament',
-    exportedAt: Date.now(),
-    tournament,
-    players,
-  }
-  return JSON.stringify(file, null, 2)
-}
-
-export type TournamentParseResult =
-  | { ok: true; data: { tournament: Tournament; players: Record<PlayerId, Player> } }
-  | { ok: false; error: string }
-
-export function parseTournamentExport(raw: string): TournamentParseResult {
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    return { ok: false, error: 'File is not valid JSON.' }
-  }
-  if (!isObject(parsed)) return { ok: false, error: 'File is not a Ping tournament export.' }
-  if (parsed.app !== 'ping' || parsed.kind !== 'tournament') {
-    return { ok: false, error: 'File is not a Ping tournament export.' }
-  }
-  if (!isObject(parsed.players)) return { ok: false, error: 'Missing players map.' }
-
-  // Files written before sync lack `updatedAt`; derive it the same way the
-  // store migration does (existing values are kept).
-  const migrated = migrateStore({
-    version: 1,
-    players: parsed.players,
-    tournaments: [parsed.tournament],
-  }) as { players: Record<string, unknown>; tournaments: unknown[] }
-
-  const players: Record<PlayerId, Player> = {}
-  for (const [id, p] of Object.entries(migrated.players)) {
-    if (!isPlayer(p) || p.id !== id) return { ok: false, error: `Invalid player entry: ${id}.` }
-    players[id] = copyPlayer(p)
-  }
-
-  const result = validateTournament(migrated.tournaments[0], new Set(Object.keys(players)))
-  if (!result.ok) return { ok: false, error: result.error }
-
-  return { ok: true, data: { tournament: result.value, players } }
-}
+// ---- single-tournament import (share links) ----
 
 export interface PlayerImportRow {
   /** Player as stored in the import file. */

@@ -2,10 +2,8 @@ import { describe, expect, test } from 'bun:test'
 import type { PingStore, Player, Tournament } from '../types'
 import {
   buildExport,
-  buildTournamentExport,
   exportFilename,
   parseExport,
-  parseTournamentExport,
   planPlayerImport,
   remapTournament,
 } from './transfer'
@@ -174,59 +172,6 @@ function sampleTournament(): { tournament: Tournament; players: Record<string, P
   const store = sampleStore()
   return { tournament: store.tournaments[0], players: store.players }
 }
-
-describe('buildTournamentExport / parseTournamentExport', () => {
-  test('round-trips one tournament with only its players', () => {
-    const { tournament, players } = sampleTournament()
-    const raw = buildTournamentExport(tournament, players)
-    const result = parseTournamentExport(raw)
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.data.tournament.name).toBe('Friday Night')
-    expect(Object.keys(result.data.players).sort()).toEqual(['p1', 'p2'])
-  })
-
-  test('only bundles players referenced by the tournament', () => {
-    const { tournament, players } = sampleTournament()
-    players.p3 = { id: 'p3', name: 'Carol', createdAt: 1700000000002, updatedAt: 1700000000002 }
-    const raw = buildTournamentExport(tournament, players)
-    const result = parseTournamentExport(raw)
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.data.players.p3).toBeUndefined()
-  })
-
-  test('rejects a full-store export (wrong kind)', () => {
-    const result = parseTournamentExport(buildExport(sampleStore()))
-    expect(result.ok).toBe(false)
-  })
-
-  test('rejects non-JSON', () => {
-    expect(parseTournamentExport('nope {{{').ok).toBe(false)
-  })
-
-  test('imports a pre-sync tournament file, deriving updatedAt', () => {
-    const { tournament, players } = sampleTournament()
-    const file = JSON.parse(buildTournamentExport(tournament, players))
-    delete file.tournament.updatedAt
-    for (const p of Object.values(file.players) as Record<string, unknown>[]) delete p.updatedAt
-    const result = parseTournamentExport(JSON.stringify(file))
-    expect(result.ok).toBe(true)
-    if (!result.ok) return
-    expect(result.data.tournament.updatedAt).toBe(1700000000100)
-    expect(result.data.players.p1.updatedAt).toBe(1700000000000)
-  })
-
-  test('rejects a match referencing a player not in the bundle', () => {
-    const { tournament, players } = sampleTournament()
-    tournament.matches[0].a = 'ghost'
-    const raw = JSON.stringify({ app: 'ping', kind: 'tournament', exportedAt: 0, tournament, players })
-    const result = parseTournamentExport(raw)
-    expect(result.ok).toBe(false)
-    if (result.ok) return
-    expect(result.error).toMatch(/unknown player ghost/)
-  })
-})
 
 describe('planPlayerImport', () => {
   const imported: Record<string, Player> = {

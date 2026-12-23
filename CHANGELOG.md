@@ -1,3 +1,10 @@
+## [1.19.4](https://github.com/rgrund-inform/ping/compare/v1.19.3...v1.19.4) (2026-12-23)
+
+
+### Bug Fixes
+
+* **share:** hand the text to the share sheet together with the link ([9273e29](https://github.com/rgrund-inform/ping/commit/9273e29411dae43c4f635ecc310acaaf0fb6bd05))
+
 ## [1.19.3](https://github.com/rgrund-inform/ping/compare/v1.19.2...v1.19.3) (2026-12-23)
 
 

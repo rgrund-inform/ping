@@ -1,4 +1,6 @@
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { linkYear, validSharedView } from '@/lib/sync/readLink'
+import { defaultWrappedYear } from '@/lib/wrapped/season'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -48,7 +50,26 @@ const routes: RouteRecordRaw[] = [
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
-export default createRouter({
+const router = createRouter({
   history: createWebHashHistory(),
   routes,
 })
+
+// A read-only Wrapped link that ended up on Home. A cached version from before
+// Wrapped did not know the route, fell back to "/" and kept only the query;
+// after the update reloaded the page (public/sw-update.js) it is still there.
+// Links from before `y` existed name no year: take the story on offer now.
+router.beforeEach((to) => {
+  if (to.name !== 'home') return true
+  const view = validSharedView(to.query.s, to.query.r)
+  if (!view) return true
+  const year = linkYear(to.query.y) ?? defaultWrappedYear()
+  return {
+    name: 'wrapped',
+    params: { year: String(year) },
+    query: { s: view.spaceId, r: view.readKey },
+    replace: true,
+  }
+})
+
+export default router

@@ -44,6 +44,8 @@ export default defineConfig(() => {
         },
         workbox: {
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2}'],
+          // Reloads open windows once an update has taken over, see the file.
+          importScripts: ['sw-update.js'],
         },
       }),
     ],

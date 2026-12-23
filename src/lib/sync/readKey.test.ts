@@ -11,7 +11,7 @@ import {
   scopeString,
   type ReadScope,
 } from './readKey'
-import { buildWrappedUrl, validSharedView } from './readLink'
+import { buildWrappedUrl, linkYear, validSharedView } from './readLink'
 
 const TOKEN = 'A'.repeat(20) + 'b_-9'.repeat(5) + 'xyz'
 const OTHER_TOKEN = 'B'.repeat(43)
@@ -248,9 +248,16 @@ describe('read-only links', () => {
   test('carry space id and read key, never a join route', async () => {
     const readKey = await readKeyForToken(TOKEN, Y2026)
     const url = buildWrappedUrl({ spaceId: SPACE, readKey }, 2026, 'https://example.github.io/ping/')
-    expect(url).toBe(`https://example.github.io/ping/#/wrapped/2026?s=${SPACE}&r=${readKey}`)
+    expect(url).toBe(`https://example.github.io/ping/#/wrapped/2026?s=${SPACE}&r=${readKey}&y=2026`)
     expect(url).not.toContain(TOKEN)
     expect(url).not.toContain('join')
+  })
+
+  test('linkYear reads a four-digit year and nothing else', () => {
+    expect(linkYear('2026')).toBe(2026)
+    for (const bad of ['', '26', '0099', '20260', '2026x', ' 2026', undefined, null, 2026, ['2026']]) {
+      expect(linkYear(bad)).toBeNull()
+    }
   })
 
   test('validSharedView accepts well-formed values only', async () => {

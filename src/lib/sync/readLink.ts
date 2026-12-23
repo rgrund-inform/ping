@@ -19,14 +19,25 @@ export function validSharedView(spaceId: unknown, readKey: unknown): SharedView 
 }
 
 /**
- * Read-only link to a year's Wrapped story: `#/wrapped/<year>?s=<spaceId>&r=<readKey>`.
+ * Read-only link to a year's Wrapped story:
+ * `#/wrapped/<year>?s=<spaceId>&r=<readKey>&y=<year>`.
  * `base` is origin + pathname of the app, e.g. `https://example.github.io/ping/`.
+ *
+ * `y` repeats the year of the path. A cached version from before Wrapped does
+ * not know the route: it falls back to Home and keeps only the query. Once the
+ * update has reloaded the page, the router finds the way from there
+ * (`linkYear`, router/index.ts).
  */
 export function buildWrappedUrl(
   view: SharedView,
   year: number,
   base: string = `${location.origin}${location.pathname}`,
 ): string {
-  const query = new URLSearchParams({ s: view.spaceId, r: view.readKey })
+  const query = new URLSearchParams({ s: view.spaceId, r: view.readKey, y: String(year) })
   return `${base}#/wrapped/${year}?${query.toString()}`
+}
+
+/** The year a read-only link names in its query (`y`); null when missing or not a year. */
+export function linkYear(value: unknown): number | null {
+  return typeof value === 'string' && /^[1-9]\d{3}$/.test(value) ? Number(value) : null
 }

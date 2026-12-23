@@ -20,6 +20,16 @@
     <meta property="og:image:alt" content="Ping logo: a table-tennis ball and paddle" />
     <meta name="twitter:card" content="summary_large_image" />
     <script>
+      // After an update the service worker reloads the page with ?updated=… (public/sw-update.js).
+      // Drop it before the router starts, or it would stay in every link.
+      (function () {
+        var url = new URL(location.href)
+        if (!url.searchParams.has('updated')) return
+        url.searchParams.delete('updated')
+        history.replaceState(history.state, '', url.href)
+      })()
+    </script>
+    <script>
       // Apply theme before paint to avoid a flash. Default is dark.
       (function () {
         var saved = null

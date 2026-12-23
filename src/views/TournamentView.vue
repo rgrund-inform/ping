@@ -168,7 +168,12 @@ function statusSeverity(): 'info' | 'success' | 'secondary' {
       </div>
     </div>
 
-    <Tabs v-model:value="tab">
+    <!--
+      No scroll arrows: PrimeVue decides whether to show "next" by comparing
+      whole pixels, so on phones with a fractional pixel ratio the arrow never
+      went away and covered the last tab. The strip still scrolls by swipe.
+    -->
+    <Tabs v-model:value="tab" :show-navigators="false" class="tournament-tabs">
       <TabList>
         <Tab value="next"><i class="pi pi-forward mr-2" />Next</Tab>
         <Tab value="all"><i class="pi pi-list mr-2" />All matches</Tab>
@@ -249,3 +254,15 @@ function statusSeverity(): 'info' | 'success' | 'secondary' {
     <ShareTournamentDialog v-model:visible="showShare" :tournament="tournament ?? null" />
   </div>
 </template>
+
+<style scoped>
+/* Phones: without icons and with tighter padding the four tabs fit side by side. */
+@media (width < 40rem) {
+  .tournament-tabs :deep(.p-tab) {
+    padding-inline: 0.625rem;
+  }
+  .tournament-tabs :deep(.p-tab .pi) {
+    display: none;
+  }
+}
+</style>

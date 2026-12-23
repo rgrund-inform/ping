@@ -1,3 +1,10 @@
+## [1.19.2](https://github.com/rgrund-inform/ping/compare/v1.19.1...v1.19.2) (2026-12-23)
+
+
+### Bug Fixes
+
+* **pwa:** reload open pages after an update so shared links work ([b2dc6d2](https://github.com/rgrund-inform/ping/commit/b2dc6d2e307c1c4e1347402fa1159a8e59e0f241))
+
 ## [1.19.1](https://github.com/rgrund-inform/ping/compare/v1.19.0...v1.19.1) (2026-12-23)
 
 

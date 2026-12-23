@@ -3,37 +3,14 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import Button from 'primevue/button'
 import { useTournamentsStore } from '@/stores/tournaments'
-import { tournamentWinner } from '@/lib/scoring'
-import { modeLabel } from '@/lib/mode'
 import { wrappedYears } from '@/lib/wrapped/season'
 import FactCard from '@/components/FactCard.vue'
+import TournamentCard from '@/components/TournamentCard.vue'
 
 const router = useRouter()
 const store = useTournamentsStore()
 
 const all = computed(() => store.sortedTournaments)
-
-function nameOf(id: string | null): string {
-  if (!id) return '?'
-  return store.players[id]?.name ?? '?'
-}
-
-function tournamentWinnerName(id: string): string | null {
-  const t = store.tournament(id)
-  if (!t || t.status !== 'completed') return null
-  const winnerId = tournamentWinner(t)
-  // A completed knockout always shows a name, a round-robin only with a roster.
-  if (t.mode === 'knockout') return nameOf(winnerId)
-  return winnerId ? nameOf(winnerId) : null
-}
-
-function dateLabel(ts: number): string {
-  return new Date(ts).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
 
 /** Years whose Wrapped story is open, newest first. */
 const storyYears = computed(() => wrappedYears(store.tournaments))
@@ -94,30 +71,7 @@ const totalMatches = computed(() =>
     <section class="flex flex-col gap-2">
       <h2 class="text-lg font-semibold">All tournaments</h2>
       <div v-if="!all.length" class="opacity-70 text-sm">No tournaments yet.</div>
-      <button
-        v-for="t in all"
-        :key="t.id"
-        class="text-left rounded-lg border border-surface-200 dark:border-surface-700 hover:border-primary-400 transition-colors p-3 cursor-pointer"
-        @click="router.push({ name: 'tournament', params: { id: t.id } })"
-      >
-        <div class="flex justify-between items-start gap-2">
-          <div>
-            <div class="font-semibold">{{ t.name }}</div>
-            <div class="text-xs opacity-70">
-              {{ modeLabel(t) }}
-              · {{ t.players.length }} players · {{ dateLabel(t.completedAt ?? t.startedAt ?? t.createdAt) }}
-            </div>
-          </div>
-          <div v-if="tournamentWinnerName(t.id)" class="text-right">
-            <div class="text-xs uppercase tracking-wide opacity-60">Winner</div>
-            <div class="font-semibold text-primary-500">
-              <i class="pi pi-trophy mr-1" />{{ tournamentWinnerName(t.id) }}
-            </div>
-          </div>
-          <div v-else-if="t.status === 'running'" class="text-xs uppercase opacity-70">Running</div>
-          <div v-else-if="t.status === 'setup'" class="text-xs uppercase opacity-70">Setup</div>
-        </div>
-      </button>
+      <TournamentCard v-for="t in all" :key="t.id" :tournament="t" />
     </section>
   </div>
 </template>

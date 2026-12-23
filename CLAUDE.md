@@ -87,7 +87,7 @@ A "fact engine" surfaces hype lines from local match history: head-to-head domin
     │   ├── PlayerView.vue         # single-player detail + H2H + recent
     │   ├── JoinView.vue           # #/join?s=<spaceId>&k=<token> → join sync space
     │   └── WrappedView.vue        # #/wrapped/:year?/:playerId? → story
-    └── components/                # NewTournamentDialog, PlayerPicker, MatchCard,
+    └── components/                # NewTournamentDialog, PlayerPicker, MatchCard, TournamentCard,
                                    # ScoreEntryDialog, RoundRobinTable, BracketView,
                                    # RosterPanel, FactCard, SyncDialog, UpdateNotice
                                    # wrapped/: StoryPlayer, WrappedSlide (+ slides/),

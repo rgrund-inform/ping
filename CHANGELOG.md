@@ -1,3 +1,10 @@
+# [1.21.0](https://github.com/rgrund-inform/ping/compare/v1.20.1...v1.21.0) (2026-12-23)
+
+
+### Features
+
+* **home:** show tournaments as the same cards as in History ([59c032e](https://github.com/rgrund-inform/ping/commit/59c032e5782ef324b2d513b897b065786bd63388))
+
 ## [1.20.1](https://github.com/rgrund-inform/ping/compare/v1.20.0...v1.20.1) (2026-12-23)
 
 

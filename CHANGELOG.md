@@ -1,3 +1,10 @@
+# [1.20.0](https://github.com/rgrund-inform/ping/compare/v1.19.4...v1.20.0) (2026-12-23)
+
+
+### Features
+
+* **pwa:** announce the reload while an update is installing ([94f80f8](https://github.com/rgrund-inform/ping/commit/94f80f885e7fae992fd4e5767bbae7bd9d52af0c))
+
 ## [1.19.4](https://github.com/rgrund-inform/ping/compare/v1.19.3...v1.19.4) (2026-12-23)
 
 

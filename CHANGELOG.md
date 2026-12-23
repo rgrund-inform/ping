@@ -1,3 +1,10 @@
+## [1.19.1](https://github.com/rgrund-inform/ping/compare/v1.19.0...v1.19.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **wrapped:** open a share dialog instead of the silent share sheet ([ff1f8ac](https://github.com/rgrund-inform/ping/commit/ff1f8acac275120233ec473d856dc75e654ca137))
+
 # [1.19.0](https://github.com/rgrund-inform/ping/compare/v1.18.0...v1.19.0) (2026-12-23)
 
 
